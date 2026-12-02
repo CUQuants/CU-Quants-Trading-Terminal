@@ -10,6 +10,9 @@ const BACKEND = process.env.BACKEND_URL ?? 'http://localhost:8000'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: { input: { main: "index.html", concepts: "concepts.html" } },
+  },
   server: {
     proxy: {
       '/api': {
