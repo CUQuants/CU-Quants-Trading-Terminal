@@ -99,6 +99,14 @@ class SessionStore:
         session.last_seen = now
         return session
 
+    def live(self) -> list[UserSession]:
+        """Unexpired sessions, most recently active first. Unlike `get`, this
+        doesn't touch anyone's idle timer: for background work done on the
+        server's own initiative (the trading-day recorder)."""
+        now = self._clock()
+        alive = [s for s in self._sessions.values() if not self._expired(s, now)]
+        return sorted(alive, key=lambda s: s.last_seen, reverse=True)
+
     async def destroy(self, session_id: str | None, reason: str = "signed out") -> None:
         if not session_id:
             return

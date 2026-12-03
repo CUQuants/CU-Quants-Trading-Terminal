@@ -31,6 +31,7 @@
 #   /srv/cuq-terminal/previous -> releases/…  what `rollback` returns to
 #   /srv/cuq-terminal/frontend -> current/frontend   (Caddy's root)
 #   /srv/cuq-terminal/logs/                   shared across releases
+#   /srv/cuq-terminal/data/                   shared across releases (trading-day log)
 
 set -euo pipefail
 umask 022
@@ -103,7 +104,7 @@ INCOMING=""
 cleanup_incoming() { [ -n "$INCOMING" ] && rm -rf "$INCOMING"; }
 
 deploy() {
-  mkdir -p "$RELEASES" "$BASE/logs"
+  mkdir -p "$RELEASES" "$BASE/logs" "$BASE/data"
   INCOMING="$(mktemp -d "$RELEASES/.incoming.XXXXXX")"
   trap cleanup_incoming EXIT
   local incoming="$INCOMING"
@@ -136,6 +137,9 @@ deploy() {
   # Shared log directory, so order-event logs survive deploys.
   rm -rf "$release/backend/logs"
   ln -s "$BASE/logs" "$release/backend/logs"
+  # Same for the Stats panel's trading-day log (backend/data/trading_days.json).
+  rm -rf "$release/backend/data"
+  ln -s "$BASE/data" "$release/backend/data"
 
   say "installing Python dependencies"
   ( cd "$release/backend" && uv sync --frozen --no-dev --quiet ) || fail "uv sync failed"

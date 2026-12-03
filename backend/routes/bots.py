@@ -19,10 +19,11 @@ Two things differ from xlrts, both on purpose:
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from proxy_client.errors import ProxyError
@@ -30,6 +31,9 @@ from proxy_client.errors import ProxyError
 from auth import current_container
 from bot_templates import MARKET_PATTERN, LaunchRequest, config_yaml, subaccount_json
 from exchange_services.service_container import ServiceContainer
+from trading_days import running_markets
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/bots", tags=["bots"])
 
@@ -78,9 +82,20 @@ def _market(market: str) -> str:
 
 
 @router.get("")
-async def list_markets(container: ServiceContainer = Depends(current_container)) -> Any:
-    """Every market with a config on the box: running?, where, last line of output."""
-    return await _call(container, "list_markets", {})
+async def list_markets(
+    request: Request, container: ServiceContainer = Depends(current_container)
+) -> Any:
+    """Every market with a config on the box: running?, where, last line of output.
+
+    Each answer is also noted in the trading-day log (a day a bot ran)."""
+    status = await _call(container, "list_markets", {})
+    log = getattr(request.app.state, "trading_days", None)
+    if log is not None:
+        try:
+            log.record(running_markets(status))
+        except Exception:  # the log must never break Bot Monitor
+            logger.exception("Could not record a trading day")
+    return status
 
 
 @router.post("/launch")

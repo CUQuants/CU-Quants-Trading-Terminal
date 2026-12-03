@@ -3,6 +3,7 @@ import type { PnlGroup, PnlOpenSide, PnlProjection, PnlReport } from "../types/p
 import { usePnl } from "../hooks/usePnl";
 import { formatNum } from "../utils/format";
 import { StatCard } from "./ui/StatCard";
+import { PnlStats } from "./PnlStats";
 
 /** RMU decimals arrive as strings; null means "not computable right now". */
 function num(s: string | null | undefined, decimals = 4): string {
@@ -347,6 +348,8 @@ export function PnlView() {
             </p>
 
             {report.groups.length > 0 && <OrdersTable groups={report.groups} th={th} td={td} />}
+
+            <PnlStats report={report} />
 
             {showRaw && (
               <pre className="mt-4 max-h-[50vh] overflow-auto rounded-md border border-white/10 bg-white/[0.02] p-3 text-[11px] text-white/70">

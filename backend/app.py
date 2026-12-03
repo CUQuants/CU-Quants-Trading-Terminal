@@ -18,6 +18,10 @@ from routes.reporting import router as reporting_router
 from routes.pnl import router as pnl_router
 from routes.risk import router as risk_router
 from routes.bots import router as bots_router
+from routes.stats import router as stats_router
+from trading_days import TradingDays, run_recorder
+from trading_days import default_path as trading_days_path
+from trading_days import default_start as stats_start
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
@@ -41,15 +45,18 @@ def create_app(settings: AuthSettings | None = None) -> FastAPI:
         store = SessionStore(idle_seconds=settings.idle_seconds, max_seconds=settings.max_seconds)
         app.state.sessions = store
         app.state.login_throttle = LoginThrottle()
+        app.state.trading_days = TradingDays(trading_days_path(), start=stats_start())
         sweeper = asyncio.create_task(store.run_sweeper())
+        recorder = asyncio.create_task(run_recorder(app.state.trading_days, store))
 
         yield
 
-        sweeper.cancel()
-        try:
-            await sweeper
-        except asyncio.CancelledError:
-            pass
+        for task in (sweeper, recorder):
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
         await store.close_all()
 
     app = FastAPI(lifespan=lifespan)
@@ -85,6 +92,7 @@ def create_app(settings: AuthSettings | None = None) -> FastAPI:
     app.include_router(pnl_router)
     app.include_router(risk_router)
     app.include_router(bots_router)
+    app.include_router(stats_router)
 
     @app.get("/")
     async def health_check():

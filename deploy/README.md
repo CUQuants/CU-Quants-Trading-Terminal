@@ -39,7 +39,7 @@ All of this is in `receive-deploy.sh`.
 5. Polls the health check for up to 20 s.
 6. If the new release isn't healthy, it **switches back to the previous release automatically** and the workflow fails.
 
-Order-event logs go in `/srv/cuq-terminal/logs`, which all releases share. Only one deploy or rollback can run at a time.
+Order-event logs go in `/srv/cuq-terminal/logs` and the Stats panel's trading-day log in `/srv/cuq-terminal/data`; all releases share both. Only one deploy or rollback can run at a time.
 
 ### What a leaked deploy key could do
 
